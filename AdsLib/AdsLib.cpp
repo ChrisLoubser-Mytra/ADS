@@ -80,6 +80,27 @@ void AdsSetLocalAddress(const AmsNetId ams)
     GetRouter().SetLocalAddress(ams);
 }
 
+void AdsSetLocalIp(const char* ip)
+{
+    try {
+        GetRouter().SetLocalIp(IpV4(ip));
+    } catch (const std::runtime_error&) {
+        // Invalid IP address - could log error or throw exception
+        // For now, silently ignore invalid IPs
+    }
+}
+
+long AdsAddRouteEx(const AmsNetId ams, const char* ip, const char* localIp)
+{
+    try {
+        return GetRouter().AddRoute(ams, IpV4(ip), IpV4(localIp));
+    } catch (const std::bad_alloc&) {
+        return GLOBALERR_NO_MEMORY;
+    } catch (const std::runtime_error&) {
+        return GLOBALERR_TARGET_PORT;
+    }
+}
+
 long AdsSyncReadReqEx2(long           port,
                        const AmsAddr* pAddr,
                        uint32_t       indexGroup,

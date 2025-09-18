@@ -73,6 +73,21 @@ long AdsGetLocalAddressEx(long port, AmsAddr* pAddr);
 void AdsSetLocalAddress(AmsNetId ams);
 
 /**
+ * Set local IP address for all future connections
+ * @param[in] ip local IP address as string (e.g., "192.168.1.100")
+ */
+void AdsSetLocalIp(const char* ip);
+
+/**
+ * Add new ams route to target system with specific local IP
+ * @param[in] ams address of the target system
+ * @param[in] ip address of the target system
+ * @param[in] localIp local IP address to use for connection
+ * @return [ADS Return Code](http://infosys.beckhoff.de/content/1033/tc3_adsdll2/html/ads_returncodes.htm?id=17663)
+ */
+long AdsAddRouteEx(AmsNetId ams, const char* ip, const char* localIp);
+
+/**
  * Reads data synchronously from an ADS server.
  * @param[in] port port number of an Ads port that had previously been opened with AdsPortOpenEx().
  * @param[in] pAddr Structure with NetId and port number of the ADS server.

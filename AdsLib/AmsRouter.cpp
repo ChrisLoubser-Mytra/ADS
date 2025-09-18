@@ -26,7 +26,7 @@
 #include <algorithm>
 
 AmsRouter::AmsRouter(AmsNetId netId)
-    : localAddr(netId)
+    : localAddr(netId), localIp(0)
 {}
 
 long AmsRouter::AddRoute(AmsNetId ams, const IpV4& ip)
@@ -44,7 +44,41 @@ long AmsRouter::AddRoute(AmsNetId ams, const IpV4& ip)
 
     auto conn = connections.find(ip);
     if (conn == connections.end()) {
-        conn = connections.emplace(ip, std::unique_ptr<AmsConnection>(new AmsConnection { *this, ip })).first;
+        if (localIp != 0) {
+            // Use specified local IP
+            conn = connections.emplace(ip, std::unique_ptr<AmsConnection>(new AmsConnection { *this, ip, IpV4(localIp) })).first;
+        } else {
+            // Use automatic IP discovery
+            conn = connections.emplace(ip, std::unique_ptr<AmsConnection>(new AmsConnection { *this, ip })).first;
+        }
+
+        /** in case no local AmsNetId was set previously, we derive one */
+        if (!localAddr) {
+            localAddr = AmsNetId {conn->second->ownIp};
+        }
+    }
+
+    conn->second->refCount++;
+    mapping[ams] = conn->second.get();
+    return !conn->second->ownIp;
+}
+
+long AmsRouter::AddRoute(AmsNetId ams, const IpV4& ip, const IpV4& localIp)
+{
+    std::lock_guard<std::recursive_mutex> lock(mutex);
+
+    const auto oldConnection = GetConnection(ams);
+    if (oldConnection && !(ip == oldConnection->destIp)) {
+        /**
+           There is already a route for this AmsNetId, but with
+           a different IP. The old route has to be deleted, first!
+         */
+        return ROUTERERR_PORTALREADYINUSE;
+    }
+
+    auto conn = connections.find(ip);
+    if (conn == connections.end()) {
+        conn = connections.emplace(ip, std::unique_ptr<AmsConnection>(new AmsConnection { *this, ip, localIp })).first;
 
         /** in case no local AmsNetId was set previously, we derive one */
         if (!localAddr) {
@@ -205,4 +239,10 @@ long AmsRouter::DelNotification(uint16_t port, const AmsAddr* pAddr, uint32_t hN
 {
     auto& p = ports[port - Router::PORT_BASE];
     return p.DelNotification(*pAddr, hNotification);
+}
+
+void AmsRouter::SetLocalIp(const IpV4& localIp)
+{
+    std::lock_guard<std::recursive_mutex> lock(mutex);
+    this->localIp = localIp.value;
 }
