@@ -1,0 +1,37 @@
+# Makefile for local IP example
+# This demonstrates how to build and use the modified ADS library with static local IP support
+
+CXX = g++
+CXXFLAGS = -std=c++11 -Wall -Wextra -O2
+INCLUDES = -IAdsLib
+LIBS = -lpthread
+
+# Source files
+ADSLIB_SOURCES = AdsLib/AdsLib.cpp \
+                 AdsLib/AmsRouter.cpp \
+                 AdsLib/AmsConnection.cpp \
+                 AdsLib/AmsPort.cpp \
+                 AdsLib/AdsNotification.cpp \
+                 AdsLib/NotificationDispatcher.cpp \
+                 AdsLib/Sockets.cpp \
+                 AdsLib/Log.cpp \
+                 AdsLib/AdsDef.cpp \
+                 AdsLib/Frame.cpp \
+                 AdsLib/AdsDevice.cpp
+
+# Object files
+ADSLIB_OBJECTS = $(ADSLIB_SOURCES:.cpp=.o)
+
+# Targets
+all: example_local_ip
+
+example_local_ip: example_local_ip.o $(ADSLIB_OBJECTS)
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LIBS)
+
+%.o: %.cpp
+	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
+
+clean:
+	rm -f example_local_ip example_local_ip.o $(ADSLIB_OBJECTS)
+
+.PHONY: all clean

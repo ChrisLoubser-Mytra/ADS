@@ -61,7 +61,9 @@ protected:
 
 struct TcpSocket : Socket {
     TcpSocket(IpV4 ip, uint16_t port);
+    TcpSocket(IpV4 ip, uint16_t port, IpV4 localIp);
     uint32_t Connect() const;
+    uint32_t Connect(IpV4 localIp) const;
 };
 
 struct UdpSocket : Socket {

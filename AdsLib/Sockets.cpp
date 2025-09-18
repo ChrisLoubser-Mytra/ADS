@@ -187,13 +187,34 @@ TcpSocket::TcpSocket(const IpV4 ip, const uint16_t port)
     }
 }
 
+TcpSocket::TcpSocket(const IpV4 ip, const uint16_t port, const IpV4 localIp)
+    : Socket(ip, port, SOCK_STREAM)
+{
+    // AdsDll.lib seems to use TCP_NODELAY, we use it to be compatible
+    const int enable = 0;
+    if (setsockopt(m_Socket, IPPROTO_TCP, TCP_NODELAY, (const char*)&enable, sizeof(enable))) {
+        LOG_WARN("Enabling TCP_NODELAY failed");
+    }
+    
+    // Bind to specific local IP address
+    struct sockaddr_in localAddr;
+    localAddr.sin_family = AF_INET;
+    localAddr.sin_port = 0; // Let system choose port
+    localAddr.sin_addr.s_addr = htonl(localIp.value);
+    
+    if (bind(m_Socket, reinterpret_cast<const sockaddr*>(&localAddr), sizeof(localAddr))) {
+        LOG_ERROR("Bind to local IP failed with: " << std::to_string(WSAGetLastError()));
+        throw std::runtime_error("Bind to local IP failed");
+    }
+}
+
 uint32_t TcpSocket::Connect() const
 {
     const uint32_t addr = ntohl(m_SockAddress.sin_addr.s_addr);
 
     if (::connect(m_Socket, reinterpret_cast<const sockaddr*>(&m_SockAddress), sizeof(m_SockAddress))) {
         LOG_ERROR("Connect TCP socket failed with: " << WSAGetLastError());
-        throw std::runtime_error("Connect TCP socket failed with: " + WSAGetLastError());
+        throw std::runtime_error("Connect TCP socket failed with: " + std::to_string(WSAGetLastError()));
     }
 
     struct sockaddr_in source;
@@ -205,6 +226,41 @@ uint32_t TcpSocket::Connect() const
     }
     LOG_INFO("Connected to " << ((addr & 0xff000000) >> 24) << '.' << ((addr & 0xff0000) >> 16) << '.' <<
              ((addr & 0xff00) >> 8) << '.' << (addr & 0xff));
+
+    return ntohl(source.sin_addr.s_addr);
+}
+
+uint32_t TcpSocket::Connect(IpV4 localIp) const
+{
+    const uint32_t addr = ntohl(m_SockAddress.sin_addr.s_addr);
+
+    // Bind to specific local IP address before connecting
+    struct sockaddr_in localAddr;
+    localAddr.sin_family = AF_INET;
+    localAddr.sin_port = 0; // Let system choose port
+    localAddr.sin_addr.s_addr = htonl(localIp.value);
+    
+    if (bind(m_Socket, reinterpret_cast<const sockaddr*>(&localAddr), sizeof(localAddr))) {
+        LOG_ERROR("Bind to local IP failed with: " << std::to_string(WSAGetLastError()));
+        throw std::runtime_error("Bind to local IP failed");
+    }
+
+    if (::connect(m_Socket, reinterpret_cast<const sockaddr*>(&m_SockAddress), sizeof(m_SockAddress))) {
+        LOG_ERROR("Connect TCP socket failed with: " << WSAGetLastError());
+        throw std::runtime_error("Connect TCP socket failed with: " + std::to_string(WSAGetLastError()));
+    }
+
+    struct sockaddr_in source;
+    socklen_t len = sizeof(source);
+
+    if (getsockname(m_Socket, reinterpret_cast<sockaddr*>(&source), &len)) {
+        LOG_ERROR("Read local tcp/ip address failed");
+        throw std::runtime_error("Read local tcp/ip address failed");
+    }
+    LOG_INFO("Connected to " << ((addr & 0xff000000) >> 24) << '.' << ((addr & 0xff0000) >> 16) << '.' <<
+             ((addr & 0xff00) >> 8) << '.' << (addr & 0xff) << " from local IP " << 
+             ((localIp.value & 0xff000000) >> 24) << '.' << ((localIp.value & 0xff0000) >> 16) << '.' <<
+             ((localIp.value & 0xff00) >> 8) << '.' << (localIp.value & 0xff));
 
     return ntohl(source.sin_addr.s_addr);
 }

@@ -86,6 +86,7 @@ private:
 
 struct AmsConnection {
     AmsConnection(Router& __router, IpV4 destIp = IpV4 { "" });
+    AmsConnection(Router& __router, IpV4 destIp, IpV4 localIp);
     ~AmsConnection();
 
     SharedDispatcher CreateNotifyMapping(uint32_t hNotify, std::shared_ptr<Notification> notification);

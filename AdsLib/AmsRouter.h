@@ -38,12 +38,15 @@ struct AmsRouter : Router {
     long DelNotification(uint16_t port, const AmsAddr* pAddr, uint32_t hNotification);
 
     long AddRoute(AmsNetId ams, const IpV4& ip);
+    long AddRoute(AmsNetId ams, const IpV4& ip, const IpV4& localIp);
     void DelRoute(const AmsNetId& ams);
     AmsConnection* GetConnection(const AmsNetId& pAddr);
     long AdsRequest(AmsRequest& request);
+    void SetLocalIp(const IpV4& localIp);
 
 private:
     AmsNetId localAddr;
+    uint32_t localIp;
     std::recursive_mutex mutex;
     std::map<IpV4, std::unique_ptr<AmsConnection> > connections;
     std::map<AmsNetId, AmsConnection*> mapping;

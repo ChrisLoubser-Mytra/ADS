@@ -89,6 +89,17 @@ AmsConnection::AmsConnection(Router& __router, IpV4 __destIp)
     receiver = std::thread(&AmsConnection::TryRecv, this);
 }
 
+AmsConnection::AmsConnection(Router& __router, IpV4 __destIp, IpV4 __localIp)
+    : router(__router),
+    socket(__destIp, ADS_TCP_SERVER_PORT),
+    refCount(0),
+    invokeId(0),
+    destIp(__destIp),
+    ownIp(socket.Connect(__localIp))
+{
+    receiver = std::thread(&AmsConnection::TryRecv, this);
+}
+
 AmsConnection::~AmsConnection()
 {
     socket.Shutdown();
